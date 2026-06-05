@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>AJI NTSSAM7O - Auto Play Music Player with Lyrics</title>
+    <title>AJI NTSSAM7O - Music Player</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
         * {
@@ -20,6 +20,9 @@
             justify-content: center;
             align-items: center;
             overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
         }
 
         .bg-animation {
@@ -92,7 +95,6 @@
             transition: transform 0.3s ease;
         }
 
-        /* Spinning border ring - rotates but icon stays still */
         .album-art::before {
             content: '';
             position: absolute;
@@ -103,7 +105,6 @@
             pointer-events: none;
         }
 
-        /* Inner ring that spins */
         .album-art::after {
             content: '';
             position: absolute;
@@ -124,7 +125,6 @@
             to { transform: rotate(0deg); }
         }
 
-        /* Pulsing animation for playing state - no rotation of the icon container */
         @keyframes pulse {
             0%, 100% { transform: scale(1); }
             50% { transform: scale(1.02); }
@@ -143,7 +143,6 @@
             transition: all 0.3s ease;
         }
 
-        /* No rotation on the icon itself */
         .playing .album-art i {
             text-shadow: 0 0 40px rgba(100, 200, 255, 0.9);
         }
@@ -174,9 +173,9 @@
             position: relative;
             margin-bottom: 25px;
             text-align: center;
-                display: flex;           /* ADD THIS */
-    align-items: center;     /* ADD THIS - centers vertically */
-    justify-content: center; /* ADD THIS - centers horizontally */
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
         .lyrics-container::before,
@@ -200,15 +199,15 @@
             background: linear-gradient(to top, #1a0a2e, transparent);
         }
 
-.lyrics-text {
-    font-size: 18px;
-    color: #ff6b9d;
-    font-weight: 600;
-    line-height: 1.4;        /* CHANGE THIS from 40px to 1.4 */
-    transition: all 0.3s ease;
-    text-shadow: 0 0 10px rgba(255, 107, 157, 0.4);
-    text-align: center;      /* ADD THIS */
-}
+        .lyrics-text {
+            font-size: 18px;
+            color: #ff6b9d;
+            font-weight: 600;
+            line-height: 1.4;
+            transition: all 0.3s ease;
+            text-shadow: 0 0 10px rgba(255, 107, 157, 0.4);
+            text-align: center;
+        }
 
         .progress-container {
             margin-bottom: 25px;
@@ -364,42 +363,10 @@
             0% { height: 10%; }
             100% { height: 100%; }
         }
-
-        .overlay-hint {
-            position: fixed;
-            bottom: 30px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: linear-gradient(135deg, #00d4ff, #ff6b9d);
-            padding: 12px 24px;
-            border-radius: 50px;
-            color: white;
-            font-weight: bold;
-            z-index: 100;
-            animation: btnPulse 1.5s infinite;
-            cursor: pointer;
-            box-shadow: 0 0 20px rgba(0,212,255,0.5);
-            font-size: 14px;
-            white-space: nowrap;
-            border: none;
-        }
-        
-        @keyframes btnPulse {
-            0%, 100% { opacity: 1; transform: translateX(-50%) scale(1); }
-            50% { opacity: 0.8; transform: translateX(-50%) scale(1.05); }
-        }
-        
-        .overlay-hint.hidden {
-            display: none;
-        }
     </style>
 </head>
 <body>
     <div class="bg-animation" id="particles"></div>
-    
-    <button class="overlay-hint" id="enableAudioBtn">
-        🎵 TAP HERE TO PLAY MUSIC 🎵
-    </button>
 
     <div class="player-container" id="player">
         <span class="emoji-deco emoji-1">✨</span>
@@ -429,7 +396,7 @@
         </div>
 
         <div class="lyrics-container">
-            <div class="lyrics-text" id="lyrics">✨ TAP TO START ✨</div>
+            <div class="lyrics-text" id="lyrics">🎵 AJI NTSSAM7O 🎵</div>
         </div>
 
         <div class="progress-container">
@@ -488,7 +455,6 @@
         const lyricsEl = document.getElementById('lyrics');
         const playerContainer = document.getElementById('player');
         const visualizerBars = document.querySelectorAll('.bar');
-        const enableBtn = document.getElementById('enableAudioBtn');
 
         // Lyrics with timings (seconds)
         const lyricsTimed = [
@@ -566,7 +532,7 @@
                 startVisualizer();
                 updateLyrics();
             }).catch(err => {
-                console.log("Play error:", err);
+                console.log("Auto-play blocked - click play button");
                 isPlaying = false;
                 playIcon.classList.remove('fa-pause');
                 playIcon.classList.add('fa-play');
@@ -592,27 +558,10 @@
             }
         }
 
-        function enableAndPlay() {
-            playMusic();
-            enableBtn.classList.add('hidden');
-        }
-
-        enableBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            enableAndPlay();
-        });
-
-        playBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (!isPlaying && !enableBtn.classList.contains('hidden')) {
-                enableBtn.classList.add('hidden');
-            }
-            togglePlay();
-        });
+        playBtn.addEventListener('click', togglePlay);
 
         audio.addEventListener('loadedmetadata', () => {
             durationEl.textContent = formatTime(audio.duration);
-            lyricsEl.textContent = lyricsTimed[0]?.text || "AJI NTSSAM7O";
         });
 
         audio.addEventListener('timeupdate', () => {
@@ -687,7 +636,9 @@
             }
         });
 
-        lyricsEl.textContent = "🎵 AJI NTSSAM7O 🎵";
+        // Try to auto-play on page load (if browser allows)
+        audio.load();
+        playMusic();
     </script>
 </body>
 </html>
